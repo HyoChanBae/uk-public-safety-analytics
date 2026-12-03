@@ -2,6 +2,39 @@
 
 This dbt project combines recorded crime, population and land area in Snowflake. It calculates crimes per square kilometre and per 1,000 residents, and lets analysts compare those measures across Lower Layer Super Output Areas (LSOAs) and local authority districts.
 
+## Power BI report
+
+Download `uk-public-safety-analytics.pbix` and the three CSV files, then open the report in Power BI Desktop. [Power BI report and data on Google Drive](https://drive.google.com/drive/folders/1g7T9IVgbVO3hwLubHpOVFc5QxAaNsF2N?usp=sharing)
+
+| Report page | What it shows | Source CSV |
+| --- | --- | --- |
+| Page 1 | A map of recorded crime using latitude and longitude. Bubble size shows the count of nonblank crime IDs. | `stg_uk_crime__2026_01~_2026_07.csv` |
+| Crime Trend by Category | Monthly crime counts by crime type, with a slicer for `FALLS_WITHIN`. | `stg_uk_crime__2026_01~_2026_07.csv` |
+| Bubble size represents population | A scatter chart of crimes per 1,000 residents and crimes per square kilometre, grouped by local authority district and crime type. | `FCT_UK_CRIME_DENSITY_REGION.csv` |
+| Regional Crime Distribution | A bar chart of the relative crime index by region. An index of 100 represents the overall rate. | `fct_uk_crime_density_region_name.csv` |
+
+### Reconnect the CSV files
+
+1. Save the three CSVs in a local folder and keep their file names.
+2. Open the PBIX and select **Home → Transform data**. In Power Query, select each of the three CSV queries and open the gear beside **Source** under **Applied Steps**.
+3. Browse to the matching local CSV. Set **File origin** to **65001: Unicode (UTF-8)** and **Delimiter** to **Comma**. Check that the preview shows separate columns and that the existing header and type-conversion steps still work. Repeat for all three queries. [Microsoft Power Query Text/CSV connector](https://learn.microsoft.com/en-us/power-query/connectors/text-csv)
+4. Select **Close & Apply**, then **Home → Refresh**. Save the PBIX to keep the updated file paths. [Microsoft Power Query Editor walkthrough](https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-tutorial-analyzing-sales-data-from-excel-and-an-odata-feed)
+
+### Import the CSVs into a new report
+
+Select **Home → Get data → Text/CSV** for each file. Use the same UTF-8 and comma settings, then select **Transform Data**. If Power Query displays `Column1`, `Column2`, and similar headers, select **Use First Row as Headers**. Set the following types before selecting **Close & Apply**. [Microsoft Power Query data types](https://learn.microsoft.com/en-us/power-query/data-types)
+
+| Columns | Power Query type |
+| --- | --- |
+| `CRIME_ID`, `LSOA_CODE`, `REGION_NAME`, `LADNM`, `CRIME_TYPE`, and other names or codes | Text |
+| Crime counts, populations, ranks, and `RELATIVE_CRIME_INDEX` | Whole Number |
+| `LATITUDE`, `LONGITUDE`, land area, crime density, and crime rates | Decimal Number |
+| `MONTH` | Date. Convert values such as `2026-01` to the first day of the month. In a Power Query custom column, use `Date.FromText([MONTH] & "-01", [Format = "yyyy-MM-dd"])`. |
+
+For the map, set the data categories of `LATITUDE` and `LONGITUDE` to **Latitude** and **Longitude**, and use **Don't summarize** for both coordinates. [Microsoft guide to Power BI maps](https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-map-tips-and-tricks)
+
+For a district-level scatter chart, use one bubble per `LADNM` and set `LADNM_CRIME_RATE_PER_1000`, `LADNM_CRIME_DENSITY_KM2`, and `LADNM_POPULATION` to **Maximum**. The district values repeat on detail rows, so summing them inflates the plotted values. [Microsoft guide to Power BI aggregations](https://learn.microsoft.com/en-us/power-bi/create-reports/service-aggregates)
+
 ## Sources and staging
 
 The models read four existing tables in `DEMO_RAW_DB.PUBLIC`. The LSOA code links crime records to population, land area and district names. [Source definitions](dbt-portfolio/portfolio/models/uk_crime/sources.yml)
