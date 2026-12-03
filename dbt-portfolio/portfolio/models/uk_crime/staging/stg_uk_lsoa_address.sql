@@ -1,0 +1,30 @@
+
+{{ config(materialized='table') }}
+
+WITH LADNM_COUNT AS (
+    SELECT
+        TRIM(LSOA21CD) AS LSOA21CD,
+        TRIM(LADNM) AS LADNM,
+        COUNT(*) AS LADNM_COUNT
+
+    FROM {{ source('uk_crime', 'csv_lsoa_address') }}
+
+    WHERE NULLIF(TRIM(LSOA21CD), '') IS NOT NULL
+      AND NULLIF(TRIM(LADNM), '') IS NOT NULL
+
+    GROUP BY
+        TRIM(LSOA21CD),
+        TRIM(LADNM)
+)
+
+SELECT
+    LSOA21CD,
+    LADNM,
+    LADNM_COUNT
+
+FROM LADNM_COUNT
+
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY LSOA21CD
+    ORDER BY LADNM_COUNT DESC, LADNM ASC
+) = 1

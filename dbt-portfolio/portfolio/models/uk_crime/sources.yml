@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: uk_crime
+    database: DEMO_RAW_DB
+    schema: PUBLIC
+
+    tables:
+      - name: csv_uk_crime
+        columns:
+          - name: crime_id
+            data_tests:
+              - not_null
+
+          - name: month
+            data_tests:
+              - not_null
+      - name: csv_uk_lsoa_area_km
+      - name: csv_uk_population_lsoa
+      - name: csv_lsoa_address
+
+  - name: luka_stock
+    database: DEMO_RAW_DB
+    schema: RAW
+    tables:
+      - name: csv_uk_crime
+      - name: stock_prices_daily
